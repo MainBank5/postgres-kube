@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-deployment
+  namespace: database
+  labels: 
+    app: postgres
+spec: 
+  replicas: 1
+  selector: 
+    matchLabels: 
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres 
+    spec: 
+      containers: 
+        - name: postgres 
+          image: postgres 
+          ports: 
+            - containerPort: 5432
+
+          envFrom: 
+            - configMapRef:
+                name: postgres-config  #creates my defaulr db it pulls from my configmap yaml file  
+          env: 
+            - name: POSTGRES_USER 
+              valueFrom: 
+                secretKeyRef:
+                  name: postgres-secret
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: 
+                  name: postgres-secret
+                  key: password
+
+
+--- #internal service 
+apiVersion: v1
+kind: Service 
+metadata: 
+  name: postgres-service
+  namespace: database
+spec: 
+  selector: 
+    app: postgres
+  ports: 
+    - protocol: TCP 
+      port: 5432 
+      targetPort: 5432
